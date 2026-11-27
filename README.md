@@ -71,7 +71,7 @@ Revoking a key also disables the event subscriptions it created.
 |---|---|
 | Project | Get, Get Many |
 | Build | Upload, Get |
-| Run Plan | Create, Estimate, Get, Get Report |
+| Run Plan | Create, Estimate, Get, Get Many, Get Report |
 | Intent Run | Create, Get |
 | Test Case | Get Many |
 | Device | Get Many |
@@ -85,10 +85,29 @@ Revoking a key also disables the event subscriptions it created.
   starts nothing and charges nothing.
 - **Build > Upload** sends the APK, AAB or IPA in an input binary field. The whole file is held
   in memory while it uploads: use the CoreAutomata CLI or GitHub Action for very large builds.
-- **Run Plan > Get** and **Build > Get** have a **Simplify** switch that keeps the fields a
-  workflow usually branches on.
+- **Run Plan > Get Many** lists a project's run plans, newest first, optionally only those with
+  one **Status**. CoreAutomata returns the 100 newest at most, so **Return All** gets up to 100.
+- **Intent Run > Create** picks its **Device ID** from a searchable list of the project's
+  devices that accept intent runs, or takes a device ID (**By ID**).
+- **Run Plan > Get**, **Run Plan > Get Many** and **Build > Get** have an **Output** choice:
+
+  | Output | Returns |
+  |---|---|
+  | Simplified (default) | 10 fields a workflow usually branches on, nested values flattened (for run plans: `id`, `status`, `name`, `summary_total`, `summary_passed`, `summary_failed`, `reason`, `created_at`, `finished_at`, `board_url`; for builds: `build_id`, `status`, `analysis_state`, `next_step_code`, `platform`, `screen_count`, `case_count`, `coverage_percent`, `board_url`, `project_id`) |
+  | Raw | The full response |
+  | Selected Fields | The fields you pick in **Fields**, plus the ID (`id` or `build_id`). Every item has every picked field (`null` when the response has no value) |
+
+  Workflows saved before 0.1.2 with **Simplify** on (the default) now get Simplified, which is
+  not the old Simplify output: on **Run Plan > Get** it no longer includes `project_id`,
+  `job_id`, `target_kind`, `source` or `started_at`, nor the `summary` object (use
+  `summary_total`, `summary_passed`, `summary_failed`); on **Build > Get**, `next_step` (with
+  its `board_url`) became `next_step_code`. Expressions that read those keys, such as
+  `{{ $json.summary.failed }}` or `{{ $json.job_id }}`, quietly evaluate to nothing. To keep them
+  working, pick **Raw**, or **Selected Fields** with the keys they use.
+
 - When CoreAutomata refuses a request, the node stops with the HTTP status and CoreAutomata's
   code, for example `HTTP 403 (DEVICE_MINUTES_EXCEEDED)`, and a hint on how to fix it.
+  Messages about one input item end with `[item N]`.
 
 To wait for a run to finish, use the Trigger node, or a **Wait** node resumed by the run plan's
 **Callback URL** (`{{ $execution.resumeUrl }}`), or a Wait plus **Run Plan > Get** loop.

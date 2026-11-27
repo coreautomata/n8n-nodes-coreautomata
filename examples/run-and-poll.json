@@ -69,7 +69,7 @@
         "operation": "get",
         "runPlanId": "={{ $('Start run plan').first().json.id }}",
         "detail": "summary",
-        "simplify": true
+        "output": "simplified"
       },
       "id": "e0a7a003-0000-4000-8000-000000000004",
       "name": "Get run plan",

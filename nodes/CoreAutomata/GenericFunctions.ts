@@ -41,14 +41,32 @@ export interface ApiResponse {
 	headers: IDataObject;
 }
 
+/** `` [item N]`` for a message about one input item, or nothing when no item is known. */
+export function itemSuffix(itemIndex?: number): string {
+	return typeof itemIndex === 'number' ? ` [item ${itemIndex}]` : '';
+}
+
+/**
+ * A NodeOperationError about one input item: the message says what happened and how to fix
+ * it (naming the parameter in single quotes) and ends with `` [item N]``.
+ */
+export function itemError(node: INode, itemIndex: number, message: string, description?: string): NodeOperationError {
+	return new NodeOperationError(node, `${message}${itemSuffix(itemIndex)}`, { itemIndex, description });
+}
+
 /** The base URL from the credential, refused unless it is https:// (or http://localhost). */
-export async function credentialBaseUrl(this: RequestContext): Promise<string> {
+export async function credentialBaseUrl(this: RequestContext, itemIndex?: number): Promise<string> {
 	const credentials = await this.getCredentials(CREDENTIAL_NAME);
 	const baseUrl = normalizeBaseUrl(credentials.baseUrl as string | undefined);
 	if (!isAllowedBaseUrl(baseUrl)) {
-		throw new NodeOperationError(this.getNode(), 'The CoreAutomata Base URL must start with https://', {
-			description: 'Open the CoreAutomata API credential and set Base URL to https://api.coreautomata.com.',
-		});
+		throw new NodeOperationError(
+			this.getNode(),
+			`The 'Base URL' in the CoreAutomata API credential must start with https://${itemSuffix(itemIndex)}`,
+			{
+				itemIndex,
+				description: "Open the CoreAutomata API credential and set 'Base URL' to https://api.coreautomata.com.",
+			},
+		);
 	}
 	return baseUrl;
 }
@@ -103,7 +121,7 @@ export function errorDetail(body: unknown): { code: string; message: string } {
 }
 
 const HINTS: Record<number, string> = {
-	401: 'Check the API key in the CoreAutomata API credential: it may be revoked or expired.',
+	401: "Check 'API Key' in the CoreAutomata API credential: the key may be revoked or expired.",
 	403: "The key lacks a scope or the project is not on its allow-list. Use a key with the scopes this operation needs (read, run, webhooks) and the project's manager role for the trigger.",
 	404: 'CoreAutomata could not find that item, or this key cannot see it.',
 	409: 'The request conflicts with the current state of the item.',
@@ -116,20 +134,22 @@ const CODE_HINTS: Record<string, string> = {
 	DEVICE_MINUTES_EXCEEDED:
 		"The key's daily device-minute cap or the account's monthly device minutes are used up. Raise the cap on the key, or wait for the next period.",
 	BUDGET_EXCEEDED: "The key's monthly action budget is used up. Raise it in CoreAutomata (Integrations > API keys).",
-	NO_RUNNABLE_ITEMS: 'No case matched these settings on this build. Check the tags, case IDs or folder, or use Run Plan > Estimate first.',
+	NO_RUNNABLE_ITEMS:
+		"No case matched these settings on this build. Check 'Tags', 'Case IDs' or 'Folder', or use Run Plan > Estimate first.",
 	WEBHOOK_SECRET_MISSING:
-		'A Callback URL needs the project signing secret. Create one in CoreAutomata (Project settings > Notifications), then try again.',
+		"A 'Callback URL' needs the project signing secret. Create one in CoreAutomata (Project settings > Notifications), then try again.",
 	API_KEY_SCOPE: 'The key lacks the scope this operation needs: read, run, or webhooks for the trigger.',
 	API_KEY_PROJECT_FORBIDDEN: "This project is not on the key's project list. Add it to the key or use another key.",
 	MCP_TOKEN_NOT_ALLOWED: 'This is an MCP sign-in token. The REST API needs an API key from Integrations > API keys.',
 };
 
-/** A NodeApiError carrying CoreAutomata's ``detail.code``. */
-export function apiError(node: INode, response: { statusCode: number; body: unknown }): NodeApiError {
+/** A NodeApiError carrying CoreAutomata's ``detail.code`` (and `` [item N]`` when the item is known). */
+export function apiError(node: INode, response: { statusCode: number; body: unknown }, itemIndex?: number): NodeApiError {
 	const { code, message } = errorDetail(response.body);
 	const summary = `CoreAutomata answered HTTP ${response.statusCode}${code ? ` (${code})` : ''}`;
 	return new NodeApiError(node, { detail: { code, message }, httpCode: String(response.statusCode) } as JsonObject, {
-		message: message ? `${summary}: ${message}` : summary,
+		message: `${message ? `${summary}: ${message}` : summary}${itemSuffix(itemIndex)}`,
+		itemIndex,
 		description:
 			CODE_HINTS[code] ??
 			HINTS[response.statusCode] ??
@@ -146,7 +166,7 @@ export async function checkBaseUrl(
 	this: IExecuteSingleFunctions,
 	requestOptions: IHttpRequestOptions,
 ): Promise<IHttpRequestOptions> {
-	await credentialBaseUrl.call(this);
+	await credentialBaseUrl.call(this, this.getItemIndex());
 	return requestOptions;
 }
 
@@ -156,7 +176,7 @@ export async function throwOnApiError(
 	items: INodeExecutionData[],
 	response: IN8nHttpFullResponse,
 ): Promise<INodeExecutionData[]> {
-	if (response.statusCode >= 400) throw apiError(this.getNode(), response);
+	if (response.statusCode >= 400) throw apiError(this.getNode(), response, this.getItemIndex());
 	return items;
 }
 
@@ -168,11 +188,4 @@ export function splitList(value: unknown): string[] {
 		.split(/[\n,]/)
 		.map((v) => v.trim())
 		.filter(Boolean);
-}
-
-/** Keeps only ``keys`` of each item's json (the Simplify toggle). */
-export function pick(json: IDataObject, keys: readonly string[]): IDataObject {
-	const out: IDataObject = {};
-	for (const key of keys) if (key in json) out[key] = json[key];
-	return out;
 }

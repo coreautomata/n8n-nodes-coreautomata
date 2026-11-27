@@ -1,7 +1,7 @@
 import { NodeConnectionTypes, type INodeType, type INodeTypeDescription } from 'n8n-workflow';
 
 import { checkBaseUrl, throwOnApiError } from './GenericFunctions';
-import { getProjects } from './listSearch';
+import { getDevices, getProjects } from './listSearch';
 import {
 	buildProperties,
 	deviceProperties,
@@ -72,6 +72,7 @@ export class CoreAutomata implements INodeType {
 
 	methods = {
 		listSearch: {
+			getDevices,
 			getProjects,
 		},
 	};

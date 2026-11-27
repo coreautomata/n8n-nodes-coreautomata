@@ -11,11 +11,22 @@ import triggerCodex from '../nodes/CoreAutomataTrigger/CoreAutomataTrigger.node.
 import catalog from './fixtures/event-types.json';
 
 interface Prop {
+	displayName: string;
 	name: string;
 	type: string;
 	default?: unknown;
+	description?: string;
+	hint?: string;
 	displayOptions?: { show?: Record<string, unknown[]> };
-	options?: { name: string; value: unknown; routing?: { request?: { method?: string; url?: string; headers?: Record<string, string> } } }[];
+	modes?: { name: string; type: string; typeOptions?: Record<string, unknown> }[];
+	routing?: Record<string, unknown>;
+	options?: {
+		name: string;
+		value: unknown;
+		action?: string;
+		description?: string;
+		routing?: { request?: { method?: string; url?: string; headers?: Record<string, string> } };
+	}[];
 }
 
 const action = new CoreAutomata().description;
@@ -33,11 +44,26 @@ function operations(): Record<string, string[]> {
 	return out;
 }
 
-function route(resource: string, operation: string) {
-	const op = props
+function option(resource: string, operation: string) {
+	return props
 		.find((p) => p.name === 'operation' && p.displayOptions?.show?.resource?.[0] === resource)
 		?.options?.find((o) => o.value === operation);
-	return op?.routing?.request ?? {};
+}
+
+function route(resource: string, operation: string) {
+	return option(resource, operation)?.routing?.request ?? {};
+}
+
+/** The properties n8n shows for one resource and operation. */
+function shown(resource: string, operation: string): Prop[] {
+	return props.filter((p) => {
+		const show = p.displayOptions?.show ?? {};
+		return (
+			(!show.resource || show.resource.includes(resource)) &&
+			(!show.operation || show.operation.includes(operation)) &&
+			Object.keys(show).every((k) => ['resource', 'operation'].includes(k))
+		);
+	});
 }
 
 describe('package.json', () => {
@@ -48,7 +74,7 @@ describe('package.json', () => {
 
 	it('is an n8n community package with no runtime dependencies', () => {
 		expect(pkg.name).toBe('@coreautomata/n8n-nodes-coreautomata');
-		expect(pkg.version).toBe('0.1.1');
+		expect(pkg.version).toBe('0.1.2');
 		expect(pkg.license).toBe('MIT');
 		expect(pkg.keywords).toContain('n8n-community-node-package');
 		expect(pkg.files).toEqual(['dist']);
@@ -107,11 +133,11 @@ describe('action node', () => {
 		expect(action.inputs).toEqual(['main']);
 	});
 
-	it('offers the contracted resources and operations (Build > Get many is out of 0.1.0: no list route)', () => {
+	it('offers the contracted resources and operations (Build > Get many is out: no list route)', () => {
 		expect(operations()).toEqual({
 			project: ['get', 'getAll'],
 			build: ['get', 'upload'],
-			runPlan: ['create', 'estimate', 'get', 'getReport'],
+			runPlan: ['create', 'estimate', 'get', 'getAll', 'getReport'],
 			intentRun: ['create', 'get'],
 			testCase: ['getAll'],
 			device: ['getAll'],
@@ -126,6 +152,7 @@ describe('action node', () => {
 		['runPlan', 'create', 'POST', '=/api/v1/projects/{{ encodeURIComponent($parameter.project) }}/run-plans'],
 		['runPlan', 'estimate', 'POST', '=/api/v1/projects/{{ encodeURIComponent($parameter.project) }}/run-plans/estimate'],
 		['runPlan', 'get', 'GET', '=/api/v1/run-plans/{{ encodeURIComponent($parameter.runPlanId) }}'],
+		['runPlan', 'getAll', 'GET', '=/api/v1/projects/{{ encodeURIComponent($parameter.project) }}/run-plans'],
 		['runPlan', 'getReport', 'GET', '=/api/v1/run-plans/{{ encodeURIComponent($parameter.runPlanId) }}/report'],
 		['intentRun', 'create', 'POST', '/api/v1/intent-runs'],
 		['intentRun', 'get', 'GET', '=/api/v1/intent-runs/{{ encodeURIComponent($parameter.intentRunId) }}'],
@@ -170,17 +197,101 @@ describe('action node', () => {
 			(props.find((p) => p.name === 'filters' && p.displayOptions?.show?.resource?.[0] === resource)?.options ?? []).map((o) =>
 				String((o as unknown as { routing: { send: { property: string } } }).routing.send.property),
 			);
-		for (const resource of ['project', 'testCase']) {
+		for (const resource of ['project', 'testCase', 'runPlan']) {
 			expect(Object.keys(byResource[resource]!).sort()).toEqual(['cursor', 'limit', ...filters(resource)].sort());
 		}
 	});
 
-	it('offers Simplify on Run Plan > Get and Build > Get', () => {
-		const simplify = props.filter((p) => p.name === 'simplify');
-		expect(simplify.map((p) => [p.displayOptions?.show?.resource?.[0], p.default]).sort()).toEqual([
-			['build', true],
-			['runPlan', true],
+	it('Run Plan > Get many: Project, Return All (limit 100, the API maximum), Limit 1-100 and a Status filter', () => {
+		const names = shown('runPlan', 'getAll').map((p) => p.name);
+		expect(names).toEqual(['resource', 'operation', 'project', 'returnAll', 'filters', 'output']);
+		expect(option('runPlan', 'getAll')?.routing).toMatchObject({
+			output: { postReceive: [{ type: 'rootProperty', properties: { property: 'items' } }] },
+		});
+		const returnAll = shown('runPlan', 'getAll').find((p) => p.name === 'returnAll')!;
+		expect(returnAll.routing).toMatchObject({
+			send: { paginate: '={{ $value }}', type: 'query', property: 'limit', value: '100' },
+			operations: { pagination: { type: 'generic', properties: { continue: '={{ !!$response.body?.next_cursor }}' } } },
+		});
+		expect(returnAll.hint).toMatch(/100 newest run plans/);
+		const limit = props.find((p) => p.name === 'limit' && p.displayOptions?.show?.resource?.[0] === 'runPlan') as unknown as {
+			typeOptions: { minValue: number; maxValue: number };
+			routing: unknown;
+		};
+		expect(limit.typeOptions).toEqual({ minValue: 1, maxValue: 100 });
+		expect(limit.routing).toEqual({ send: { type: 'query', property: 'limit' }, output: { maxResults: '={{ $value }}' } });
+		const filters = shown('runPlan', 'getAll').find((p) => p.name === 'filters')!;
+		const status = filters.options![0] as unknown as Prop & { options: { value: string }[] };
+		expect(status.name).toBe('status');
+		expect(status.routing).toEqual({ send: { type: 'query', property: 'status' } });
+		expect(status.options.map((o) => o.value)).toEqual(['cancelled', 'cancelling', 'error', 'failed', 'passed', 'queued', 'running', 'skipped']);
+	});
+
+	it("replaces Simplify with 'Output' (Simplified default, Raw, Selected Fields) on every operation with more than 10 fields", () => {
+		expect(props.filter((p) => p.name === 'simplify')).toEqual([]);
+		const outputs = props.filter((p) => p.name === 'output');
+		expect(outputs.map((p) => [p.displayOptions?.show?.resource?.[0], p.displayOptions?.show?.operation])).toEqual([
+			['build', ['get']],
+			['runPlan', ['get', 'getAll']],
 		]);
+		for (const output of outputs) {
+			expect(output.type).toBe('options');
+			expect(output.default).toBe('simplified');
+			expect(output.options!.map((o) => [o.name, o.value])).toEqual([
+				['Simplified', 'simplified'],
+				['Raw', 'raw'],
+				['Selected Fields', 'selected'],
+			]);
+			const fields = props.find(
+				(p) => p.name === 'fields' && p.displayOptions?.show?.resource?.[0] === output.displayOptions?.show?.resource?.[0],
+			)!;
+			expect(fields.type).toBe('multiOptions');
+			expect(fields.default).toEqual([]);
+			expect(fields.displayOptions?.show?.output).toEqual(['selected']);
+			expect(fields.description).toMatch(/^The fields to return\. '(id|build_id)' is always included\.$/);
+		}
+	});
+
+	it("Intent Run > Create 'Device ID' is a resource locator (From List by default, searchable; By ID) under the same name", () => {
+		const device = shown('intentRun', 'create').find((p) => p.displayName === 'Device ID')!;
+		expect(device.name).toBe('deviceId');
+		expect(device.type).toBe('resourceLocator');
+		expect(device.default).toEqual({ mode: 'list', value: '' });
+		expect(device.modes!.map((m) => [m.name, m.type])).toEqual([
+			['list', 'list'],
+			['id', 'string'],
+		]);
+		expect(device.modes![0]!.typeOptions).toEqual({ searchListMethod: 'getDevices', searchable: true });
+		expect(Object.keys(new CoreAutomata().methods.listSearch).sort()).toEqual(['getDevices', 'getProjects']);
+	});
+
+	it.each([
+		['project', 'get', 'Get project'],
+		['project', 'getAll', 'Get many projects'],
+		['build', 'get', 'Get build'],
+		['build', 'upload', 'Upload build'],
+		['runPlan', 'create', 'Start run plan'],
+		['runPlan', 'estimate', 'Estimate run plan'],
+		['runPlan', 'get', 'Get run plan'],
+		['runPlan', 'getAll', 'Get many run plans'],
+		['runPlan', 'getReport', 'Get run plan failure report'],
+		['intentRun', 'create', 'Start intent run'],
+		['intentRun', 'get', 'Get intent run'],
+		['testCase', 'getAll', 'Get many test cases'],
+		['device', 'getAll', 'Get many devices'],
+	])('%s > %s: action "%s" and a sentence-case description naming the resource', (resource, operation, action) => {
+		const op = option(resource, operation)!;
+		expect(op.action).toBe(action);
+		expect(op.action).not.toMatch(/\b(a|an|the)\b/i);
+		const noun = resource.replace(/([A-Z])/g, ' $1').toLowerCase();
+		expect(op.action).toContain(noun);
+		expect(op.description).toMatch(/^[A-Z][^A-Z]/);
+		expect(op.description!.toLowerCase()).toContain(noun);
+	});
+
+	it('every operation action is in the matrix above', () => {
+		const count = Object.values(operations()).reduce((n, ops) => n + ops.length, 0);
+		expect(count).toBe(13);
 	});
 });
 
@@ -223,6 +334,15 @@ describe('descriptions', () => {
 			expect(t).not.toMatch(/cai_[A-Za-z0-9]|cao_[a-z]{2}_/);
 			expect(t.toLowerCase()).not.toContain(['wh', 'sec'].join(''));
 		}
+	});
+
+	it('quote parameter names in single quotes where the copy names them', () => {
+		const copy = props.flatMap((p) => [p.description ?? '', p.hint ?? '', ...(p.options ?? []).map((o) => o.description ?? '')]);
+		const joined = copy.join('\n');
+		expect(joined).toContain("the chosen 'Project'");
+		expect(joined).toContain("chosen in 'Fields'");
+		// No bare parameter display name followed by a verb, the old unquoted style.
+		expect(joined).not.toMatch(/(^|[^'])\b(Base URL|Callback URL|Device ID) (must|needs)\b/);
 	});
 
 	it('use CoreAutomata names only, English copy, no licence claim beyond MIT', () => {

@@ -1,7 +1,17 @@
 import type { IExecuteSingleFunctions, INodeExecutionData, INodeProperties } from 'n8n-workflow';
 
 import { cursorPagination, projectLocator } from './descriptions';
-import { buildUploadBody, intentRunBody, runPlanBody, simplifyBuild, simplifyRunPlan } from './routing';
+import {
+	BUILD_OUTPUT,
+	RUN_PLAN_OUTPUT,
+	buildUploadBody,
+	intentRunBody,
+	outputBuild,
+	outputRunPlan,
+	runPlanBody,
+	selectableFields,
+	type OutputShape,
+} from './routing';
 
 const PROJECT_PATH = '{{ encodeURIComponent($parameter.project) }}';
 /**
@@ -20,15 +30,43 @@ const rootProperty = (property: string) => ({
 	postReceive: [{ type: 'rootProperty' as const, properties: { property } }],
 });
 
-const simplifyToggle = (show: Record<string, string[]>, postReceive: PostReceiveFn): INodeProperties => ({
-	displayName: 'Simplify',
-	name: 'simplify',
-	type: 'boolean',
-	default: true,
-	displayOptions: { show },
-	description: 'Whether to return a simplified version of the response instead of the raw data',
-	routing: { output: { postReceive: [postReceive] } },
-});
+/**
+ * 'Output' (Simplified, Raw, Selected Fields) and its 'Fields' list, for operations whose
+ * response has more than 10 fields. The node is usable as an AI agent tool, so it offers a
+ * field choice instead of a plain Simplify switch (n8n UX guidelines).
+ */
+const outputParameters = (
+	show: Record<string, string[]>,
+	shape: OutputShape,
+	postReceive: PostReceiveFn,
+): INodeProperties[] => [
+	{
+		displayName: 'Output',
+		name: 'output',
+		type: 'options',
+		default: 'simplified',
+		displayOptions: { show },
+		options: [
+			{
+				name: 'Simplified',
+				value: 'simplified',
+				description: `Return the 10 most used fields: ${shape.simplified.map(([key]) => key).join(', ')}`,
+			},
+			{ name: 'Raw', value: 'raw', description: 'Return the full response' },
+			{ name: 'Selected Fields', value: 'selected', description: "Return only the fields chosen in 'Fields'" },
+		],
+		routing: { output: { postReceive: [postReceive] } },
+	},
+	{
+		displayName: 'Fields',
+		name: 'fields',
+		type: 'multiOptions',
+		default: [],
+		displayOptions: { show: { ...show, output: ['selected'] } },
+		options: selectableFields(shape).map((key) => ({ name: key, value: key })),
+		description: `The fields to return. '${shape.idField}' is always included.`,
+	},
+];
 
 /* ------------------------------------------------------------------------------------- */
 /* Project                                                                                */
@@ -46,7 +84,7 @@ export const projectProperties: INodeProperties[] = [
 			{
 				name: 'Get',
 				value: 'get',
-				action: 'Get a project',
+				action: 'Get project',
 				description: "Get a project's recent builds and runs, pass rate, devices and case counts",
 				routing: { request: { method: 'GET', url: `=/api/v1/projects/${PROJECT_PATH}` } },
 			},
@@ -97,14 +135,14 @@ export const buildProperties: INodeProperties[] = [
 			{
 				name: 'Get',
 				value: 'get',
-				action: 'Get a build',
+				action: 'Get build',
 				description: 'Get the analysis state, app map counts and next step of a build',
 				routing: { request: { method: 'GET', url: '=/api/v1/builds/{{ encodeURIComponent($parameter.buildId) }}' } },
 			},
 			{
 				name: 'Upload',
 				value: 'upload',
-				action: 'Upload a build',
+				action: 'Upload build',
 				description: 'Upload an APK, AAB or IPA from a binary property and carry cases from an earlier build',
 				routing: {
 					request: { method: 'POST', url: `=/api/v1/projects/${PROJECT_PATH}/builds` },
@@ -141,7 +179,7 @@ export const buildProperties: INodeProperties[] = [
 		required: true,
 		displayOptions: { show: { ...build, operation: ['get'] } },
 	},
-	simplifyToggle({ ...build, operation: ['get'] }, simplifyBuild),
+	...outputParameters({ ...build, operation: ['get'] }, BUILD_OUTPUT, outputBuild),
 ];
 
 /* ------------------------------------------------------------------------------------- */
@@ -149,6 +187,14 @@ export const buildProperties: INodeProperties[] = [
 
 const runPlan = { resource: ['runPlan'] };
 const planWrite = { ...runPlan, operation: ['create', 'estimate'] };
+const planList = { ...runPlan, operation: ['getAll'] };
+/** The run plan statuses GET /projects/{id}/run-plans can filter on. */
+const RUN_PLAN_STATUSES = ['cancelled', 'cancelling', 'error', 'failed', 'passed', 'queued', 'running', 'skipped'];
+const runPlanPages = cursorPagination(planList, 100, ['status']).map((p) =>
+	// The API answers the newest 100 run plans at most and has no cursor yet, so Return All
+	// is one request with limit=100 (the pagination stops on the missing next_cursor).
+	p.name === 'returnAll' ? { ...p, hint: 'CoreAutomata returns the 100 newest run plans at most' } : p,
+);
 
 export const runPlanProperties: INodeProperties[] = [
 	{
@@ -161,8 +207,8 @@ export const runPlanProperties: INodeProperties[] = [
 			{
 				name: 'Create',
 				value: 'create',
-				action: 'Start a run plan',
-				description: 'Run library cases on devices. Spends agent actions and device minutes.',
+				action: 'Start run plan',
+				description: 'Start a run plan of library cases on devices. Spends agent actions and device minutes.',
 				routing: {
 					request: {
 						method: 'POST',
@@ -175,8 +221,8 @@ export const runPlanProperties: INodeProperties[] = [
 			{
 				name: 'Estimate',
 				value: 'estimate',
-				action: 'Estimate a run plan',
-				description: 'What a run plan with these settings would run and cost. Starts nothing and charges nothing.',
+				action: 'Estimate run plan',
+				description: 'Estimate what a run plan with these settings would run and cost. Starts nothing and charges nothing.',
 				routing: {
 					request: { method: 'POST', url: `=/api/v1/projects/${PROJECT_PATH}/run-plans/estimate` },
 					send: { preSend: [runPlanBody] },
@@ -185,17 +231,27 @@ export const runPlanProperties: INodeProperties[] = [
 			{
 				name: 'Get',
 				value: 'get',
-				action: 'Get a run plan',
+				action: 'Get run plan',
 				description: 'Get the status, counts and items of a run plan',
 				routing: {
 					request: { method: 'GET', url: '=/api/v1/run-plans/{{ encodeURIComponent($parameter.runPlanId) }}' },
 				},
 			},
 			{
+				name: 'Get Many',
+				value: 'getAll',
+				action: 'Get many run plans',
+				description: "Get a project's run plans, newest first",
+				routing: {
+					request: { method: 'GET', url: `=/api/v1/projects/${PROJECT_PATH}/run-plans` },
+					output: rootProperty('items'),
+				},
+			},
+			{
 				name: 'Get Report',
 				value: 'getReport',
-				action: 'Get a run plan failure report',
-				description: 'Get the failure report of the first failed item, or of one item',
+				action: 'Get run plan failure report',
+				description: 'Get the failure report of a run plan: its first failed item, or one item you name',
 				routing: {
 					request: {
 						method: 'GET',
@@ -206,7 +262,27 @@ export const runPlanProperties: INodeProperties[] = [
 		],
 		default: 'create',
 	},
-	{ ...projectLocator, displayOptions: { show: planWrite } },
+	{ ...projectLocator, displayOptions: { show: { ...runPlan, operation: ['create', 'estimate', 'getAll'] } } },
+	...runPlanPages,
+	{
+		displayName: 'Filters',
+		name: 'filters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
+		displayOptions: { show: planList },
+		options: [
+			{
+				displayName: 'Status',
+				name: 'status',
+				type: 'options',
+				default: 'failed',
+				options: RUN_PLAN_STATUSES.map((value) => ({ name: value[0]!.toUpperCase() + value.slice(1), value })),
+				description: 'Return only run plans with this status',
+				routing: { send: { type: 'query', property: 'status' } },
+			},
+		],
+	},
 	{
 		displayName: 'Cases to Run',
 		name: 'target',
@@ -331,7 +407,7 @@ export const runPlanProperties: INodeProperties[] = [
 		],
 		routing: { send: { type: 'query', property: 'detail' } },
 	},
-	simplifyToggle({ ...runPlan, operation: ['get'] }, simplifyRunPlan),
+	...outputParameters({ ...runPlan, operation: ['get', 'getAll'] }, RUN_PLAN_OUTPUT, outputRunPlan),
 	{
 		displayName: 'Item ID',
 		name: 'itemId',
@@ -359,8 +435,8 @@ export const intentRunProperties: INodeProperties[] = [
 			{
 				name: 'Create',
 				value: 'create',
-				action: 'Start an intent run',
-				description: 'Run plain-language intents on one device. Spends agent actions and device minutes.',
+				action: 'Start intent run',
+				description: 'Start an intent run of plain-language intents on one device. Spends agent actions and device minutes.',
 				routing: {
 					request: {
 						method: 'POST',
@@ -373,7 +449,7 @@ export const intentRunProperties: INodeProperties[] = [
 			{
 				name: 'Get',
 				value: 'get',
-				action: 'Get an intent run',
+				action: 'Get intent run',
 				description: 'Get the status and results of an intent run',
 				routing: {
 					request: { method: 'GET', url: '=/api/v1/intent-runs/{{ encodeURIComponent($parameter.intentRunId) }}' },
@@ -385,12 +461,30 @@ export const intentRunProperties: INodeProperties[] = [
 	{ ...projectLocator, displayOptions: { show: { ...intentRun, operation: ['create'] } } },
 	{
 		displayName: 'Device ID',
+		// Was a string until 0.1.2; the name stays so saved workflows keep their value.
 		name: 'deviceId',
-		type: 'string',
-		default: '',
+		type: 'resourceLocator',
+		default: { mode: 'list', value: '' },
 		required: true,
 		displayOptions: { show: { ...intentRun, operation: ['create'] } },
-		description: 'The device to run on (Device > Get Many lists them)',
+		description: "The device to run on. The list shows the devices of the chosen 'Project' that accept intent runs.",
+		modes: [
+			{
+				displayName: 'From List',
+				name: 'list',
+				type: 'list',
+				typeOptions: {
+					searchListMethod: 'getDevices',
+					searchable: true,
+				},
+			},
+			{
+				displayName: 'By ID',
+				name: 'id',
+				type: 'string',
+				placeholder: 'e.g. R58M123ABCD',
+			},
+		],
 	},
 	{
 		displayName: 'Intents',
@@ -464,7 +558,7 @@ export const testCaseProperties: INodeProperties[] = [
 				name: 'Get Many',
 				value: 'getAll',
 				action: 'Get many test cases',
-				description: 'Search library cases and see whether each can run on a build',
+				description: "Search a project's library test cases and see whether each can run on a build",
 				routing: {
 					request: { method: 'GET', url: `=/api/v1/projects/${PROJECT_PATH}/cases` },
 					output: rootProperty('items'),

@@ -162,8 +162,18 @@ export class CoreAutomataTrigger implements INodeType {
 				const projectId = String(this.getNodeParameter('project', '', { extractValue: true }) ?? '').trim();
 				const events = this.getNodeParameter('events', DEFAULT_EVENTS) as string[];
 				const options = this.getNodeParameter('options', {}) as IDataObject;
-				if (!projectId) throw new NodeOperationError(this.getNode(), 'Choose a project for the CoreAutomata Trigger');
-				if (!events.length) throw new NodeOperationError(this.getNode(), 'Choose at least one event');
+				if (!projectId) {
+					throw new NodeOperationError(
+						this.getNode(),
+						"No 'Project' is selected. Choose a project in 'Project', then activate the workflow again",
+					);
+				}
+				if (!events.length) {
+					throw new NodeOperationError(
+						this.getNode(),
+						"'Events' is empty. Choose at least one event in 'Events', then activate the workflow again",
+					);
+				}
 				const workflowId = String(this.getWorkflow().id ?? 'unsaved');
 				// A fresh nonce for every create(): a re-activation never replays an older
 				// subscription or its secret; only this call's own retries share the key.

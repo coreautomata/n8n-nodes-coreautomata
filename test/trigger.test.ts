@@ -125,6 +125,20 @@ describe('create', () => {
 		expect((err as Error).message).toContain('HTTP 401 (API_KEY_INVALID)');
 	});
 
+	it("names 'Project' and 'Events' when either is empty, says how to fix it, and sends nothing", async () => {
+		const api = new MockSubscriptionsApi();
+		await expect(hooks.create.call(hookContext({ api, params: { project: '' } }))).rejects.toThrow(
+			"No 'Project' is selected. Choose a project in 'Project', then activate the workflow again",
+		);
+		await expect(hooks.create.call(hookContext({ api, params: { events: [] } }))).rejects.toThrow(
+			"'Events' is empty. Choose at least one event in 'Events', then activate the workflow again",
+		);
+		// The trigger has no input item, so no ' [item N]' suffix.
+		const err = await hooks.create.call(hookContext({ api, params: { project: '' } })).catch((e: unknown) => e);
+		expect((err as Error).message).not.toMatch(/\[item/);
+		expect(api.requests).toHaveLength(0);
+	});
+
 	it('throws when the answer lacks an id or a secret', async () => {
 		const api = new MockSubscriptionsApi();
 		const ctx = hookContext({ api });

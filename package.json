@@ -1,6 +1,6 @@
 {
 	"name": "@coreautomata/n8n-nodes-coreautomata",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "n8n nodes for CoreAutomata: start run plans and intent runs on real devices, upload builds, and trigger workflows from signed CoreAutomata events.",
 	"license": "MIT",
 	"homepage": "https://github.com/coreautomata/n8n-nodes-coreautomata#readme",
