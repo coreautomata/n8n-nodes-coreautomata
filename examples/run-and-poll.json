@@ -1,0 +1,198 @@
+{
+  "name": "CoreAutomata: start a run plan and poll until it finishes",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Start a run plan and poll\n\nWorks on any n8n, including private ones. Starts the smoke cases, then checks every 60 s until the plan reaches a final status. The key needs `read` and `run`; set a budget on it.",
+        "width": 420,
+        "height": 260
+      },
+      "id": "e0a7a003-0000-4000-8000-000000000099",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "e0a7a003-0000-4000-8000-000000000001",
+      "name": "Start",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "runPlan",
+        "operation": "create",
+        "project": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "target": "smoke",
+        "additionalFields": {}
+      },
+      "id": "e0a7a003-0000-4000-8000-000000000002",
+      "name": "Start run plan",
+      "type": "@coreautomata/n8n-nodes-coreautomata.coreAutomata",
+      "typeVersion": 1,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 60,
+        "unit": "seconds"
+      },
+      "id": "e0a7a003-0000-4000-8000-000000000003",
+      "name": "Wait 60 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "runPlan",
+        "operation": "get",
+        "runPlanId": "={{ $('Start run plan').first().json.id }}",
+        "detail": "summary",
+        "simplify": true
+      },
+      "id": "e0a7a003-0000-4000-8000-000000000004",
+      "name": "Get run plan",
+      "type": "@coreautomata/n8n-nodes-coreautomata.coreAutomata",
+      "typeVersion": 1,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e0a7a003-0000-4000-8000-000000000201",
+              "leftValue": "={{ ['passed','failed','cancelled','error','skipped'].includes($json.status) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e0a7a003-0000-4000-8000-000000000005",
+      "name": "Finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "e0a7a003-0000-4000-8000-000000000006",
+      "name": "Run finished",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -100
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Start run plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start run plan": {
+      "main": [
+        [
+          {
+            "node": "Wait 60 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 60 s": {
+      "main": [
+        [
+          {
+            "node": "Get run plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get run plan": {
+      "main": [
+        [
+          {
+            "node": "Finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finished?": {
+      "main": [
+        [
+          {
+            "node": "Run finished",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait 60 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

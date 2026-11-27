@@ -1,0 +1,62 @@
+{
+	"name": "@coreautomata/n8n-nodes-coreautomata",
+	"version": "0.1.1",
+	"description": "n8n nodes for CoreAutomata: start run plans and intent runs on real devices, upload builds, and trigger workflows from signed CoreAutomata events.",
+	"license": "MIT",
+	"homepage": "https://github.com/coreautomata/n8n-nodes-coreautomata#readme",
+	"keywords": [
+		"n8n-community-node-package",
+		"coreautomata",
+		"mobile-testing"
+	],
+	"author": {
+		"name": "CoreAutomata",
+		"email": "support@coreautomata.com"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/coreautomata/n8n-nodes-coreautomata.git"
+	},
+	"bugs": {
+		"url": "https://github.com/coreautomata/n8n-nodes-coreautomata/issues"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"test": "vitest run",
+		"typecheck": "tsc --noEmit",
+		"scan": "npx --yes @n8n/scan-community-package@1.2.0 @coreautomata/n8n-nodes-coreautomata@$npm_package_version",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/CoreAutomataApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/CoreAutomata/CoreAutomata.node.js",
+			"dist/nodes/CoreAutomataTrigger/CoreAutomataTrigger.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "0.57.2",
+		"@types/node": "22.20.5",
+		"eslint": "9.29.0",
+		"n8n-workflow": "2.48.1",
+		"prettier": "3.6.2",
+		"standardwebhooks": "1.1.1",
+		"typescript": "5.9.3",
+		"vitest": "4.1.12"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
+}

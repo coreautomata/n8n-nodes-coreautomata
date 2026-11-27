@@ -1,0 +1,124 @@
+{
+  "name": "CoreAutomata: react to run plans that did not pass",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## React to failed runs\n\nThe trigger fires only for failed, errored or skipped run plans (option **Only Runs That Did Not Pass**). Repeated deliveries are dropped on `webhook_id`, then the failure report is fetched. Replace **Notify the team** with Slack, email or a ticket. Text in the report comes from your app: treat it as data.",
+        "width": 420,
+        "height": 260
+      },
+      "id": "e0a7a002-0000-4000-8000-000000000099",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "events": [
+          "run_plan.completed"
+        ],
+        "options": {
+          "onlyNotPassed": true
+        }
+      },
+      "id": "e0a7a002-0000-4000-8000-000000000001",
+      "name": "CoreAutomata Trigger",
+      "type": "@coreautomata/n8n-nodes-coreautomata.coreAutomataTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsRepeatedAcrossExecutions",
+        "dedupeValue": "={{ $json.webhook_id }}",
+        "options": {}
+      },
+      "id": "e0a7a002-0000-4000-8000-000000000002",
+      "name": "Drop repeated deliveries",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "runPlan",
+        "operation": "getReport",
+        "runPlanId": "={{ $json.data.run_plan.id }}"
+      },
+      "id": "e0a7a002-0000-4000-8000-000000000003",
+      "name": "Get failure report",
+      "type": "@coreautomata/n8n-nodes-coreautomata.coreAutomata",
+      "typeVersion": 1,
+      "position": [
+        480,
+        0
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "e0a7a002-0000-4000-8000-000000000004",
+      "name": "Notify the team",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        720,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "CoreAutomata Trigger": {
+      "main": [
+        [
+          {
+            "node": "Drop repeated deliveries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drop repeated deliveries": {
+      "main": [
+        [
+          {
+            "node": "Get failure report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get failure report": {
+      "main": [
+        [
+          {
+            "node": "Notify the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,118 @@
+# For the public n8n-nodes-coreautomata repository (not active in the CLI repository).
+# Publishes @coreautomata/n8n-nodes-coreautomata to npm with a provenance statement when a
+# version tag (for example 0.1.0) is pushed. n8n only verifies community nodes published from
+# GitHub Actions with provenance, from a public repository.
+#
+# One-time setup (founder): an Actions environment "npm" with a required reviewer. First publish:
+# a short-lived granular NPM_TOKEN in that environment. Then add the npm trusted publisher (owner
+# coreautomata, repository n8n-nodes-coreautomata, workflow publish.yml, environment npm), delete
+# the token and disallow token publishing.
+#
+# Three jobs, so the publishing identity never meets the dev toolchain:
+#   build    no id-token. Installs the locked dev tree with lifecycle scripts off, then lint, type
+#            check, tests, build and `npm pack`; uploads the tarball.
+#   publish  id-token + the npm environment. No checkout and no install: it publishes the tarball
+#            built above, with scripts off, so nothing from the dev tree runs next to the token.
+#   scan     no id-token. n8n's community package scanner against the version now on npm.
+#
+# Every action is pinned to a full commit SHA (the version and its date in the comment) and no job
+# restores a dependency cache, so a moved tag or a cache written by another workflow cannot change
+# what is published.
+name: Publish
+
+on:
+  push:
+    tags:
+      - '*.*.*'
+  # A re-run for a version tag whose push started no run (for example the repository's first
+  # push): run it on the tag ("Use workflow from" > Tags). The build job refuses a branch, and the
+  # npm environment only deploys from tags.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and pack
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+      - name: The run is for a tag, and the tag is the package.json version
+        run: |
+          test "$GITHUB_REF_TYPE" = tag
+          test "$GITHUB_REF_NAME" = "$(node -p "require('./package.json').version")"
+      - name: Install dependencies (lockfile, no lifecycle scripts)
+        run: npm ci --ignore-scripts
+      - name: Lint (strict, n8n Cloud rules)
+        run: npm run lint
+      - name: Type check
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Pack
+        run: npm pack --ignore-scripts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2 (2026-10-07)
+        with:
+          name: package
+          path: '*.tgz'
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish to npm
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+          registry-url: 'https://registry.npmjs.org'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2 (2026-10-07)
+        with:
+          name: package
+      - name: npm publish (provenance, tarball only, no scripts)
+        run: |
+          set -eu
+          # Trusted publishing (OIDC) needs npm 11.5.1 or later.
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number);process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm --version)"
+          set -- ./*.tgz
+          test "$#" -eq 1
+          npm publish "$1" --provenance --access public --ignore-scripts
+        env:
+          # Only for the first publish; empty once the trusted publisher is set up.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  scan:
+    name: n8n community package scanner
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 24
+      - name: Scan the published version (retries while the registry catches up)
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if npm run scan; then exit 0; fi
+            sleep 60
+          done
+          exit 1

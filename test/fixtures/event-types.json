@@ -1,0 +1,1080 @@
+{
+	"_source": "Recorded GET /api/v1/event-types body from backend main at e0bad26 (production api:e0bad26) (scripts/record-n8n-event-types.py).",
+	"items": [
+		{
+			"name": "run_plan.completed",
+			"scope": "project",
+			"description": "A run plan reached a terminal status.",
+			"default": true,
+			"slack": true,
+			"legacy": true,
+			"subscribable": true,
+			"schema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"run_plan": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"status": {
+								"type": "string"
+							},
+							"target_kind": {
+								"type": "string"
+							},
+							"source": {
+								"type": "string"
+							},
+							"channel": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"job_id": {
+								"type": "string"
+							},
+							"schedule_id": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"has_callback": {
+								"type": "boolean"
+							},
+							"created_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"started_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"finished_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"max_agent_actions": {
+								"type": [
+									"integer",
+									"null"
+								]
+							}
+						},
+						"required": [
+							"id",
+							"status",
+							"target_kind",
+							"source",
+							"job_id"
+						]
+					},
+					"counts": {
+						"type": "object",
+						"properties": {
+							"total": {
+								"type": "integer"
+							},
+							"passed": {
+								"type": "integer"
+							},
+							"failed": {
+								"type": "integer"
+							},
+							"error": {
+								"type": "integer"
+							},
+							"skipped": {
+								"type": "integer"
+							},
+							"cancelled": {
+								"type": "integer"
+							},
+							"flaky": {
+								"type": "integer"
+							}
+						},
+						"required": [
+							"total"
+						]
+					},
+					"charged_actions": {
+						"type": "integer"
+					},
+					"refunded_actions": {
+						"type": "integer"
+					},
+					"failures": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"item_id": {
+									"type": "string"
+								},
+								"case_id": {
+									"type": [
+										"string",
+										"null"
+									]
+								},
+								"tcms_case_id": {
+									"type": [
+										"string",
+										"null"
+									]
+								},
+								"device_id": {
+									"type": [
+										"string",
+										"null"
+									]
+								},
+								"status": {
+									"type": "string"
+								},
+								"reason_code": {
+									"type": [
+										"string",
+										"null"
+									]
+								},
+								"intent_index": {
+									"type": [
+										"integer",
+										"null"
+									]
+								},
+								"user_content": {
+									"type": "object",
+									"properties": {
+										"title": {
+											"type": [
+												"string",
+												"null"
+											]
+										}
+									}
+								},
+								"app_content": {
+									"type": "object",
+									"properties": {
+										"reason": {
+											"type": [
+												"string",
+												"null"
+											]
+										}
+									}
+								}
+							},
+							"required": [
+								"item_id"
+							]
+						},
+						"maxItems": 10
+					},
+					"user_content": {
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": [
+									"string",
+									"null"
+								]
+							}
+						}
+					},
+					"app_content": {
+						"type": "object",
+						"properties": {
+							"reason": {
+								"type": [
+									"string",
+									"null"
+								]
+							}
+						}
+					},
+					"truncated": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"run_plan",
+					"counts",
+					"failures",
+					"user_content"
+				]
+			}
+		},
+		{
+			"name": "intent_run.completed",
+			"scope": "project",
+			"description": "An intent run reached a terminal status.",
+			"default": true,
+			"slack": true,
+			"legacy": true,
+			"subscribable": true,
+			"schema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"run_plan": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"status": {
+								"type": "string"
+							},
+							"target_kind": {
+								"type": "string"
+							},
+							"source": {
+								"type": "string"
+							},
+							"channel": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"job_id": {
+								"type": "string"
+							},
+							"schedule_id": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"has_callback": {
+								"type": "boolean"
+							},
+							"created_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"started_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"finished_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"max_agent_actions": {
+								"type": [
+									"integer",
+									"null"
+								]
+							}
+						},
+						"required": [
+							"id",
+							"status",
+							"target_kind",
+							"source",
+							"job_id"
+						]
+					},
+					"counts": {
+						"type": "object",
+						"properties": {
+							"total": {
+								"type": "integer"
+							},
+							"passed": {
+								"type": "integer"
+							},
+							"failed": {
+								"type": "integer"
+							},
+							"error": {
+								"type": "integer"
+							},
+							"skipped": {
+								"type": "integer"
+							},
+							"cancelled": {
+								"type": "integer"
+							},
+							"flaky": {
+								"type": "integer"
+							}
+						},
+						"required": [
+							"total"
+						]
+					},
+					"charged_actions": {
+						"type": "integer"
+					},
+					"refunded_actions": {
+						"type": "integer"
+					},
+					"failures": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"item_id": {
+									"type": "string"
+								},
+								"case_id": {
+									"type": [
+										"string",
+										"null"
+									]
+								},
+								"tcms_case_id": {
+									"type": [
+										"string",
+										"null"
+									]
+								},
+								"device_id": {
+									"type": [
+										"string",
+										"null"
+									]
+								},
+								"status": {
+									"type": "string"
+								},
+								"reason_code": {
+									"type": [
+										"string",
+										"null"
+									]
+								},
+								"intent_index": {
+									"type": [
+										"integer",
+										"null"
+									]
+								},
+								"user_content": {
+									"type": "object",
+									"properties": {
+										"title": {
+											"type": [
+												"string",
+												"null"
+											]
+										}
+									}
+								},
+								"app_content": {
+									"type": "object",
+									"properties": {
+										"reason": {
+											"type": [
+												"string",
+												"null"
+											]
+										}
+									}
+								}
+							},
+							"required": [
+								"item_id"
+							]
+						},
+						"maxItems": 10
+					},
+					"user_content": {
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": [
+									"string",
+									"null"
+								]
+							}
+						}
+					},
+					"app_content": {
+						"type": "object",
+						"properties": {
+							"reason": {
+								"type": [
+									"string",
+									"null"
+								]
+							}
+						}
+					},
+					"truncated": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"run_plan",
+					"counts",
+					"failures",
+					"user_content"
+				]
+			}
+		},
+		{
+			"name": "run_plan.started",
+			"scope": "project",
+			"description": "A run plan started (first item picked up).",
+			"default": false,
+			"slack": true,
+			"legacy": true,
+			"subscribable": true,
+			"schema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"run_plan": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"status": {
+								"type": "string"
+							},
+							"target_kind": {
+								"type": "string"
+							},
+							"source": {
+								"type": "string"
+							},
+							"channel": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"job_id": {
+								"type": "string"
+							},
+							"schedule_id": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"has_callback": {
+								"type": "boolean"
+							},
+							"created_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"started_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"finished_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"max_agent_actions": {
+								"type": [
+									"integer",
+									"null"
+								]
+							}
+						},
+						"required": [
+							"id",
+							"status",
+							"target_kind",
+							"source",
+							"job_id"
+						]
+					},
+					"counts": {
+						"type": "object",
+						"properties": {
+							"total": {
+								"type": "integer"
+							}
+						},
+						"required": [
+							"total"
+						]
+					},
+					"user_content": {
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": [
+									"string",
+									"null"
+								]
+							}
+						}
+					}
+				},
+				"required": [
+					"run_plan",
+					"counts",
+					"user_content"
+				]
+			}
+		},
+		{
+			"name": "intent_run.started",
+			"scope": "project",
+			"description": "An intent run started.",
+			"default": false,
+			"slack": true,
+			"legacy": true,
+			"subscribable": true,
+			"schema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"run_plan": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"type": "string"
+							},
+							"status": {
+								"type": "string"
+							},
+							"target_kind": {
+								"type": "string"
+							},
+							"source": {
+								"type": "string"
+							},
+							"channel": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"job_id": {
+								"type": "string"
+							},
+							"schedule_id": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"has_callback": {
+								"type": "boolean"
+							},
+							"created_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"started_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"finished_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"max_agent_actions": {
+								"type": [
+									"integer",
+									"null"
+								]
+							}
+						},
+						"required": [
+							"id",
+							"status",
+							"target_kind",
+							"source",
+							"job_id"
+						]
+					},
+					"counts": {
+						"type": "object",
+						"properties": {
+							"total": {
+								"type": "integer"
+							}
+						},
+						"required": [
+							"total"
+						]
+					},
+					"user_content": {
+						"type": "object",
+						"properties": {
+							"name": {
+								"type": [
+									"string",
+									"null"
+								]
+							}
+						}
+					}
+				},
+				"required": [
+					"run_plan",
+					"counts",
+					"user_content"
+				]
+			}
+		},
+		{
+			"name": "build.analyzed",
+			"scope": "project",
+			"description": "A build finished static analysis (or failed).",
+			"default": false,
+			"slack": true,
+			"legacy": true,
+			"subscribable": true,
+			"schema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"build": {
+						"type": "object",
+						"properties": {
+							"build_id": {
+								"type": "string"
+							},
+							"project_id": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"platform": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"status": {
+								"type": "string"
+							},
+							"analysis_state": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"screen_count": {
+								"type": "integer"
+							},
+							"edge_count": {
+								"type": "integer"
+							},
+							"coverage_percent": {
+								"type": [
+									"number",
+									"null"
+								]
+							},
+							"case_count": {
+								"type": "integer"
+							},
+							"discovery_started_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"discovery_finished_at": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"app_map_source": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"carried_from_build_id": {
+								"type": [
+									"string",
+									"null"
+								]
+							},
+							"user_content": {
+								"type": "object",
+								"properties": {
+									"label": {
+										"type": [
+											"string",
+											"null"
+										]
+									}
+								}
+							},
+							"app_content": {
+								"type": "object",
+								"properties": {
+									"error": {
+										"type": [
+											"string",
+											"null"
+										]
+									},
+									"package_id": {
+										"type": [
+											"string",
+											"null"
+										]
+									}
+								}
+							}
+						},
+						"required": [
+							"build_id",
+							"status"
+						]
+					}
+				},
+				"required": [
+					"build"
+				]
+			}
+		},
+		{
+			"name": "discovery.completed",
+			"scope": "project",
+			"description": "A build's discovery finished (coverage review, ready, failed or cancelled).",
+			"default": false,
+			"slack": true,
+			"legacy": false,
+			"subscribable": true,
+			"schema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"build_id": {
+						"type": "string"
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"ready",
+							"coverage_review",
+							"coverage_satisfied",
+							"failed",
+							"cancelled"
+						]
+					},
+					"discovery_finished_at": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"duration_sec": {
+						"type": [
+							"number",
+							"null"
+						]
+					},
+					"coverage_percent": {
+						"type": [
+							"number",
+							"null"
+						]
+					}
+				},
+				"required": [
+					"build_id",
+					"status",
+					"discovery_finished_at"
+				]
+			}
+		},
+		{
+			"name": "case.published",
+			"scope": "project",
+			"description": "New cases were added to the project's case library.",
+			"default": false,
+			"slack": true,
+			"legacy": false,
+			"subscribable": true,
+			"schema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"source": {
+						"type": "string",
+						"enum": [
+							"job_publish",
+							"library_publish",
+							"promote",
+							"manual"
+						]
+					},
+					"build_id": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"count": {
+						"type": "integer"
+					},
+					"truncated": {
+						"type": "boolean"
+					},
+					"cases": {
+						"type": "array",
+						"maxItems": 50,
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"type": "string"
+								},
+								"review_status": {
+									"type": [
+										"string",
+										"null"
+									]
+								},
+								"user_content": {
+									"type": "object",
+									"properties": {
+										"title": {
+											"type": [
+												"string",
+												"null"
+											]
+										}
+									}
+								}
+							},
+							"required": [
+								"id"
+							]
+						}
+					}
+				},
+				"required": [
+					"source",
+					"count",
+					"truncated",
+					"cases"
+				]
+			}
+		},
+		{
+			"name": "schedule.skipped",
+			"scope": "project",
+			"description": "A schedule slot did not start a run, and why.",
+			"default": false,
+			"slack": true,
+			"legacy": false,
+			"subscribable": true,
+			"schema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"schedule_id": {
+						"type": "string"
+					},
+					"reason_code": {
+						"type": "string"
+					},
+					"reason": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"run_plan_id": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"user_content": {
+						"type": "object",
+						"properties": {
+							"schedule_name": {
+								"type": [
+									"string",
+									"null"
+								]
+							}
+						}
+					}
+				},
+				"required": [
+					"schedule_id",
+					"reason_code",
+					"run_plan_id"
+				]
+			}
+		},
+		{
+			"name": "webhook.test",
+			"scope": "project",
+			"description": "A test event sent from the subscription's test action.",
+			"default": false,
+			"slack": true,
+			"legacy": false,
+			"subscribable": false,
+			"schema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"subscription_id": {
+						"type": "string"
+					},
+					"message": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"subscription_id",
+					"message"
+				]
+			}
+		},
+		{
+			"name": "quota.threshold_reached",
+			"scope": "account",
+			"description": "A usage threshold was crossed (personal Slack).",
+			"default": false,
+			"slack": true,
+			"legacy": true,
+			"subscribable": false,
+			"schema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"subject": {
+						"type": "string"
+					},
+					"threshold": {
+						"type": "integer"
+					},
+					"used": {
+						"type": [
+							"integer",
+							"null"
+						]
+					},
+					"limit": {
+						"type": [
+							"integer",
+							"null"
+						]
+					},
+					"period": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"plan": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"api_key_id": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"user_content": {
+						"type": [
+							"object",
+							"null"
+						]
+					},
+					"settings_url": {
+						"type": [
+							"string",
+							"null"
+						]
+					}
+				},
+				"required": [
+					"subject",
+					"threshold"
+				]
+			}
+		},
+		{
+			"name": "subscription.disabled",
+			"scope": "account",
+			"description": "One of your event subscriptions was disabled (personal Slack).",
+			"default": false,
+			"slack": true,
+			"legacy": false,
+			"subscribable": false,
+			"schema": {
+				"$schema": "https://json-schema.org/draft/2020-12/schema",
+				"type": "object",
+				"properties": {
+					"subscription_id": {
+						"type": "string"
+					},
+					"project_id": {
+						"type": "string"
+					},
+					"reason": {
+						"type": "string"
+					},
+					"url_host": {
+						"type": [
+							"string",
+							"null"
+						]
+					},
+					"disabled_at": {
+						"type": [
+							"string",
+							"null"
+						]
+					}
+				},
+				"required": [
+					"subscription_id",
+					"project_id",
+					"reason"
+				]
+			}
+		}
+	]
+}

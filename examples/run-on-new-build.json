@@ -1,0 +1,109 @@
+{
+  "name": "CoreAutomata: run the smoke cases on every analyzed build",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Run smoke cases on every new build\n\nPick your CoreAutomata API credential and project in both CoreAutomata nodes, then activate. The trigger key needs the `read` and `webhooks` scopes; the run plan needs `run`. De-duplicate on `webhook_id` before starting runs: deliveries are at least once.",
+        "width": 420,
+        "height": 260
+      },
+      "id": "e0a7a001-0000-4000-8000-000000000099",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -60,
+        -260
+      ]
+    },
+    {
+      "parameters": {
+        "project": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "events": [
+          "build.analyzed"
+        ],
+        "options": {}
+      },
+      "id": "e0a7a001-0000-4000-8000-000000000001",
+      "name": "CoreAutomata Trigger",
+      "type": "@coreautomata/n8n-nodes-coreautomata.coreAutomataTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "removeItemsRepeatedAcrossExecutions",
+        "dedupeValue": "={{ $json.webhook_id }}",
+        "options": {}
+      },
+      "id": "e0a7a001-0000-4000-8000-000000000002",
+      "name": "Drop repeated deliveries",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "runPlan",
+        "operation": "create",
+        "project": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "target": "smoke",
+        "additionalFields": {
+          "buildId": "={{ $json.data.build.build_id }}",
+          "name": "Smoke on new build"
+        }
+      },
+      "id": "e0a7a001-0000-4000-8000-000000000003",
+      "name": "Start smoke run plan",
+      "type": "@coreautomata/n8n-nodes-coreautomata.coreAutomata",
+      "typeVersion": 1,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "CoreAutomata Trigger": {
+      "main": [
+        [
+          {
+            "node": "Drop repeated deliveries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drop repeated deliveries": {
+      "main": [
+        [
+          {
+            "node": "Start smoke run plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

@@ -1,0 +1,26 @@
+{
+  "body": "{\"channel\":\"subscription\",\"data\":{\"counts\":{\"cancelled\":0,\"error\":0,\"failed\":1,\"flaky\":0,\"passed\":2,\"skipped\":0,\"total\":3},\"run_plan\":{\"id\":\"plan_fixture\",\"source\":\"api\",\"status\":\"failed\",\"target_kind\":\"cases\"},\"user_content\":{\"name\":\"Nightly smoke\"}},\"event_id\":\"evt_00112233445566778899aabbccddeeff\",\"id\":\"msg_6f1c0d1e9a8b4c3d2e1f0a9b8c7d6e5f\",\"links\":{\"self\":\"https://api.coreautomata.com/api/v1/run-plans/plan_fixture\"},\"project_id\":\"proj_fixture\",\"subscription_id\":\"whsub_0a1b2c3d4e5f60718293a4b5c6d7e8f9\",\"timestamp\":\"2026-11-26T10:00:00Z\",\"type\":\"run_plan.completed\"}",
+  "fixture_bytes_b64": [
+    "Y29yZWF1dG9tYXRhLW44bi10ZXN0LWZpeHR1cmUtMDE=",
+    "Y29yZWF1dG9tYXRhLW44bi10ZXN0LWZpeHR1cmUtMDI="
+  ],
+  "generator": "scripts/make-n8n-node-fixture.py with app.events.standard_webhooks.headers",
+  "headers": {
+    "content-type": "application/json",
+    "coreautomata-event-type": "run_plan.completed",
+    "coreautomata-subscription-id": "whsub_0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+    "user-agent": "CoreAutomata-Webhooks/1",
+    "webhook-id": "msg_6f1c0d1e9a8b4c3d2e1f0a9b8c7d6e5f",
+    "webhook-signature": "v1,52uF0GSFjD/C4fUIP7TjavEELz/2+1bRGT5H6wuuqhM=",
+    "webhook-timestamp": "1795694400"
+  },
+  "rotation_headers": {
+    "content-type": "application/json",
+    "coreautomata-event-type": "run_plan.completed",
+    "coreautomata-subscription-id": "whsub_0a1b2c3d4e5f60718293a4b5c6d7e8f9",
+    "user-agent": "CoreAutomata-Webhooks/1",
+    "webhook-id": "msg_6f1c0d1e9a8b4c3d2e1f0a9b8c7d6e5f",
+    "webhook-signature": "v1,52uF0GSFjD/C4fUIP7TjavEELz/2+1bRGT5H6wuuqhM= v1,Tj4/LLGGgOobEh9RLSImgof2Y0/ZwqNgelRWMnPRPHc=",
+    "webhook-timestamp": "1795694400"
+  }
+}
